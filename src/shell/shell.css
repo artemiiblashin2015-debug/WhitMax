@@ -1,0 +1,268 @@
+:root {
+  color-scheme: dark;
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  background: #102022;
+  color: #edf8f6;
+  --muted: #a4bcba;
+  --border: #294143;
+  --accent: #a5f3d9;
+  --toolbar-height: 64px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: var(--toolbar-height);
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
+  background: #14282b;
+  app-region: drag;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.is-mac .toolbar {
+  padding-left: 96px;
+}
+
+.brand,
+.connection {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.brand {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.connection {
+  border-left: 1px solid var(--border);
+  padding-left: 15px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #dbb776;
+}
+
+.dot[data-phase="ready"] {
+  background: #83e7be;
+}
+
+.dot[data-phase="unavailable"] {
+  background: #ff927d;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.toolbar-button,
+.primary-button {
+  padding: 8px 13px;
+  border: 1px solid #4a6d68;
+  border-radius: 9px;
+  background: #1d3839;
+  color: #e8fff6;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.toolbar-button {
+  margin-left: auto;
+  app-region: no-drag;
+  -webkit-app-region: no-drag;
+}
+
+.toolbar-button:hover,
+.toolbar-button[aria-expanded="true"] {
+  background: #2c4b4a;
+}
+
+.toolbar-button:disabled {
+  cursor: default;
+  opacity: .55;
+}
+
+main {
+  height: calc(100vh - var(--toolbar-height));
+  overflow: auto;
+  background: radial-gradient(ellipse at 50% 0%, #193839, #102022 72%);
+}
+
+.centered {
+  display: grid;
+  min-height: 100%;
+  place-items: center;
+  padding: 32px;
+}
+
+.status-card {
+  max-width: 440px;
+  text-align: center;
+}
+
+h1 {
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+
+p {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.spinner {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 18px;
+  border: 2px solid #385352;
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}
+
+.primary-button {
+  margin-top: 20px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #163330;
+}
+
+.primary-button:hover {
+  background: #c6fae9;
+}
+
+.privacy {
+  width: min(600px, 100%);
+  margin: 0 auto;
+  padding: 40px 26px 28px;
+}
+
+.privacy-header h1 {
+  margin-top: 14px;
+}
+
+.privacy-icon {
+  display: block;
+}
+
+.privacy-card {
+  margin-top: 24px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #13292b;
+}
+
+.requests {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 16px 21px;
+  background: #1b3839;
+  color: #dcfaf0;
+  font-size: 15px;
+}
+
+.requests strong {
+  color: var(--accent);
+  font-size: 29px;
+  font-variant-numeric: tabular-nums;
+}
+
+dl {
+  margin: 0;
+}
+
+dl > div {
+  display: grid;
+  grid-template-columns: 105px 1fr;
+  gap: 12px;
+  padding: 15px 21px;
+  border-top: 1px solid var(--border);
+  line-height: 1.45;
+  font-size: 13px;
+}
+
+dt {
+  font-weight: 650;
+}
+
+dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.privacy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.plain-button {
+  padding: 7px 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.plain-button:hover {
+  text-decoration: underline;
+}
+
+.clear-button {
+  color: #ffc6b7;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}

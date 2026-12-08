@@ -1,0 +1,84 @@
+name: macOS
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Check source version
+        if: github.ref_type == 'tag'
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm test
+      - run: npm run test:app
+      - run: npm run package -- ${{ matrix.arch }}
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: WhiteMaxMac-${{ matrix.arch }}
+          path: dist/WhiteMaxMac-${{ matrix.arch }}.dmg
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: Publish GitHub release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          path: release
+          pattern: WhiteMaxMac-*
+          merge-multiple: true
+      - name: Publish DMGs
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists."
+            exit 0
+          fi
+          sha256sum WhiteMaxMac-arm64.dmg WhiteMaxMac-x64.dmg > SHA256SUMS.txt
+          cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
+          - **Apple Silicon** — WhiteMaxMac-arm64.dmg
+          - **Intel** — WhiteMaxMac-x64.dmg
+
+          Требуется macOS 13 Ventura или новее. Откройте DMG и перенесите WhiteMaxMac в «Программы».
+
+          WhiteMaxMac открывает официальный веб-клиент MAX в отдельном сеансе. Сетевой фильтр блокирует сторонние ресурсы и известные адреса аналитики. Фото и документы можно выбрать через скрепку в чате.
+
+          Сборка подписана локально, без нотариального заверения Apple.
+          NOTES
+          printf '\n[Инструкция по установке и сведения о защите](https://github.com/%s#установка)\n' "$GITHUB_REPOSITORY" >> "$RUNNER_TEMP/release-notes.md"
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "WhiteMaxMac $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/release-notes.md" \
+            WhiteMaxMac-arm64.dmg WhiteMaxMac-x64.dmg SHA256SUMS.txt

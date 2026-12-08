@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none';">
+  <title>WhiteMaxMac</title>
+  <link rel="stylesheet" href="shell.css">
+  <script src="shell.js" defer></script>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand">
+      <img src="../../assets/icon.png" alt="" width="32" height="32" draggable="false">
+      <span>WhiteMaxMac</span>
+    </div>
+    <div class="connection">
+      <span class="dot" id="connection-dot" data-phase="loading" aria-hidden="true"></span>
+      <span>web.max.ru</span>
+      <span class="sr-only" id="connection-state" role="status">Загрузка</span>
+    </div>
+    <button class="toolbar-button" id="privacy-toggle" type="button" aria-controls="privacy" aria-expanded="false">
+      <span id="privacy-toggle-title">Защита</span>
+    </button>
+  </header>
+
+  <main>
+    <section class="centered" id="loading" aria-live="polite">
+      <div class="status-card">
+        <span class="spinner" aria-hidden="true"></span>
+        <h1 id="loading-title">Подключение к MAX</h1>
+        <p id="loading-detail">Открываем официальный экран MAX.</p>
+      </div>
+    </section>
+
+    <section class="centered" id="error" hidden>
+      <div class="status-card">
+        <h1>MAX недоступен</h1>
+        <p id="error-detail">Не удалось открыть web.max.ru. Проверьте подключение и попробуйте ещё раз.</p>
+        <button id="reload" class="primary-button" type="button">Попробовать снова</button>
+      </div>
+    </section>
+
+    <section class="privacy" id="privacy" hidden>
+      <div class="privacy-header">
+        <img class="privacy-icon" src="../../assets/icon.png" alt="" width="66" height="66" draggable="false">
+        <h1>Защита соединения</h1>
+        <p>Фильтр ограничивает загрузку сторонних ресурсов и блокирует известные адреса аналитики. Переписка и вложения передаются через сервис MAX.</p>
+      </div>
+
+      <div class="privacy-card">
+        <div class="requests">
+          <strong id="blocked-count">0</strong>
+          <span>Заблокировано запросов за сеанс</span>
+        </div>
+        <dl>
+          <div>
+            <dt>Разрешения</dt>
+            <dd>Камера, микрофон и геопозиция заблокированы. Вы сами выбираете файлы для отправки.</dd>
+          </div>
+          <div>
+            <dt>Данные MAX</dt>
+            <dd>Сервис может собирать данные об использовании, в том числе через то же соединение, что и чаты.</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="privacy-actions">
+        <button id="policy" class="plain-button" type="button">Политика MAX <span aria-hidden="true">↗</span></button>
+        <button id="clear" class="plain-button clear-button" type="button">Очистить локальный сеанс…</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
