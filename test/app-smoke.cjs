@@ -13,6 +13,8 @@ const temporaryProfile = path.join(testDirectory, 'profile');
 const documentPath = path.join(testDirectory, 'document.txt');
 const photoPath = path.resolve(__dirname, '../assets/icon.png');
 const documentContents = 'WhiteMaxMac attachment test';
+const captchaPage = 'https://id.vk.ru/not_robot_captcha';
+const captchaScript = 'https://st.vk.com/whitemax-captcha-fixture.js';
 writeFileSync(documentPath, documentContents);
 app.setPath('userData', temporaryProfile);
 
@@ -28,6 +30,22 @@ const testServer = app.whenReady().then(() => {
       return new Response('<!doctype html><title>MAX fixture</title><input id="file" type="file" multiple>', {
         headers: { 'content-type': 'text/html; charset=utf-8' }
       });
+    }
+    if (url.origin + url.pathname === captchaPage) {
+      if (!url.search) return Response.redirect(captchaPage + '?fixture=ready', 302);
+      return new Response('<!doctype html><script src="' + captchaScript + '"></script>', {
+        headers: { 'content-type': 'text/html; charset=utf-8' }
+      });
+    }
+    if (url.href === captchaScript) {
+      return new Response(
+        "fetch('/whitemax-verification-fixture').then(response => response.text()).then(result => " +
+        'parent.postMessage(result, ' + JSON.stringify(MAX_ORIGIN) + '))',
+        { headers: { 'content-type': 'text/javascript; charset=utf-8' } }
+      );
+    }
+    if (url.href === 'https://id.vk.ru/whitemax-verification-fixture') {
+      return new Response('fixture-widget-loaded');
     }
     if (url.hostname === 'fu.oneme.ru' && request.method === 'POST') {
       attachments.push(await request.text());
@@ -71,6 +89,22 @@ async function testApp() {
   );
   assert.deepEqual(transport, [true, true]);
   assert(!seen.includes('https://outside.example/collect'));
+
+  await page.executeJavaScript(
+    "const frame = document.createElement('iframe');" +
+    "window.addEventListener('message', event => {" +
+    "  if (event.source === frame.contentWindow && event.origin === 'https://id.vk.ru') {" +
+    '    window.captchaFixtureStatus = event.data;' +
+    '  }' +
+    '});' +
+    'frame.src = ' + JSON.stringify(captchaPage) + ';' +
+    'document.body.append(frame);'
+  );
+  const captchaStatus = await waitFor(
+    () => page.executeJavaScript('window.captchaFixtureStatus'),
+    'embedded VK CAPTCHA page, redirect, script and request'
+  );
+  assert.equal(captchaStatus, 'fixture-widget-loaded');
 
   page.debugger.attach('1.3');
   try {

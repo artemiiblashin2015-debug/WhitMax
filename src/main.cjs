@@ -3,7 +3,9 @@
 const { app, BrowserWindow, dialog, ipcMain, Menu, session, shell, WebContentsView } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { MAX_URL, MAX_ORIGIN, isMaxPage, isAllowedRequest, externalLink } = require('./privacy.cjs');
+const {
+  MAX_URL, MAX_ORIGIN, isMaxPage, isAllowedFrameNavigation, isAllowedRequest, externalLink
+} = require('./privacy.cjs');
 
 const SHELL_PAGE = path.join(__dirname, 'shell', 'index.html');
 const SHELL_URL = pathToFileURL(SHELL_PAGE).href;
@@ -76,8 +78,9 @@ class MessengerWindow {
   }
 
   configureProfile() {
-    this.profile.webRequest.onBeforeRequest(({ url, resourceType }, done) => {
-      const allowed = this.state.phase !== 'clearing' && isAllowedRequest(url, resourceType);
+    this.profile.webRequest.onBeforeRequest(({ url, resourceType, initiatorOrigin, frame }, done) => {
+      const allowed = this.state.phase !== 'clearing' &&
+        isAllowedRequest(url, resourceType, { initiatorOrigin, frameUrl: frame?.url });
       done({ cancel: !allowed });
       if (!allowed && this.state.phase !== 'clearing') {
         this.state.blocked += 1;
@@ -139,15 +142,14 @@ class MessengerWindow {
     });
 
     contents.on('will-frame-navigate', event => {
-      if (isMaxPage(event.url)) return;
-      if (!event.isMainFrame && ['about:blank', 'about:srcdoc'].includes(event.url)) return;
+      if (isAllowedFrameNavigation(event.url, event.isMainFrame)) return;
       event.preventDefault();
       if (event.isMainFrame && this.state.phase === 'ready' && !this.state.privacy) {
         void this.openExternal(event.url);
       }
     });
     contents.on('will-redirect', event => {
-      if (!isMaxPage(event.url)) event.preventDefault();
+      if (!isAllowedFrameNavigation(event.url, event.isMainFrame)) event.preventDefault();
     });
     contents.on('did-start-navigation', event => {
       if (this.view === page && event.isMainFrame && !event.isSameDocument) this.setPhase('loading');

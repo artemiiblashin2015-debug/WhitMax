@@ -2,7 +2,11 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { isAllowedRequest, isMaxPage, externalLink } = require('../src/privacy.cjs');
+const {
+  MAX_ORIGIN, isAllowedRequest, isAllowedFrameNavigation, isMaxPage, externalLink
+} = require('../src/privacy.cjs');
+
+const captchaFrame = 'https://id.vk.ru/not_robot_captcha?session=fixture';
 
 test('keeps MAX sign-in, messaging and attachment transport available', () => {
   const requests = [
@@ -52,6 +56,37 @@ test('accepts only the official HTTPS origin as a MAX document', () => {
   assert.equal(isMaxPage('blob:https://web.max.ru/id'), false);
   assert.equal(isMaxPage('http://web.max.ru/'), false);
   assert.equal(isMaxPage('https://web.max.ru.evil.example/'), false);
+});
+
+test('allows the VK CAPTCHA document as a frame requested by MAX', () => {
+  const fromMax = { initiatorOrigin: MAX_ORIGIN };
+  assert.equal(isAllowedFrameNavigation(captchaFrame, false), true);
+  assert.equal(isAllowedFrameNavigation(captchaFrame, true), false);
+  assert.equal(isAllowedRequest(captchaFrame, 'subFrame', fromMax), true);
+  assert.equal(isAllowedRequest(captchaFrame, 'mainFrame', fromMax), false);
+  assert.equal(isAllowedRequest(captchaFrame, 'subFrame', { initiatorOrigin: 'https://example.org' }), false);
+  for (const url of [
+    'https://id.vk.ru/not_robot_captcha_example',
+    'https://id.vk.ru/',
+    'https://id.vk.ru.example.org/not_robot_captcha',
+    'http://id.vk.ru/not_robot_captcha',
+    'https://id.vk.ru:444/not_robot_captcha'
+  ]) {
+    assert.equal(isAllowedFrameNavigation(url, false), false, url);
+    assert.equal(isAllowedRequest(url, 'subFrame', fromMax), false, url);
+  }
+});
+
+test('allows VK widget resources from the verification frame and keeps tracking blocked', () => {
+  const script = 'https://st.vk.com/verification/widget.js';
+  assert.equal(isAllowedRequest(script, 'script', { frameUrl: captchaFrame }), true);
+  assert.equal(isAllowedRequest(script, 'script', { frameUrl: MAX_ORIGIN }), false);
+  assert.equal(isAllowedRequest(script, 'script', { frameUrl: 'https://id.vk.ru/' }), false);
+  assert.equal(isAllowedRequest('https://id.vk.ru/verification', 'xhr', { frameUrl: captchaFrame }), true);
+  assert.equal(isAllowedRequest('https://id.vk.ru/verification', 'ping', { frameUrl: captchaFrame }), false);
+  assert.equal(isAllowedRequest('https://id.vk.ru/analytics/collect', 'xhr', { frameUrl: captchaFrame }), false);
+  assert.equal(isAllowedRequest('https://api.vk.com/method/stats.trackEvents', 'xhr', { frameUrl: captchaFrame }), false);
+  assert.equal(isAllowedRequest('https://example.org/verification', 'xhr', { frameUrl: captchaFrame }), false);
 });
 
 test('limits external handoff to web URLs without credentials or known trackers', () => {
