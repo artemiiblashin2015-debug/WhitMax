@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish the disk images as a GitHub release
+        description: Publish the Apple Silicon disk image as a GitHub release
         type: boolean
         default: false
 
@@ -16,18 +16,10 @@ permissions:
 
 jobs:
   build:
-    name: Build (${{ matrix.arch }})
+    name: Build for Apple Silicon
     outputs:
       release_tag: ${{ steps.version.outputs.release_tag }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: arm64
-            runner: macos-26
-          - arch: x64
-            runner: macos-15-intel
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -47,13 +39,13 @@ jobs:
           printf 'release_tag=%s\n' "$release_tag" >> "$GITHUB_OUTPUT"
       - run: npm test
       - run: npm run test:app
-      - run: npm run package -- ${{ matrix.arch }}
+      - run: npm run package
       - name: Launch the app from the installer
-        run: bash test/packaged-macos-launch.sh dist/WhiteMaxMac-${{ matrix.arch }}.dmg
+        run: bash test/packaged-macos-launch.sh dist/WhiteMaxMac-arm64.dmg
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: WhiteMaxMac-${{ matrix.arch }}
-          path: dist/WhiteMaxMac-${{ matrix.arch }}.dmg
+          name: WhiteMaxMac-arm64
+          path: dist/WhiteMaxMac-arm64.dmg
           if-no-files-found: error
           compression-level: 0
 
@@ -74,9 +66,8 @@ jobs:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           path: release
-          pattern: WhiteMaxMac-*
-          merge-multiple: true
-      - name: Publish DMGs
+          name: WhiteMaxMac-arm64
+      - name: Publish DMG
         working-directory: release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -87,14 +78,13 @@ jobs:
             echo "Release $RELEASE_TAG is already published."
             exit 0
           fi
-          sha256sum WhiteMaxMac-arm64.dmg WhiteMaxMac-x64.dmg > SHA256SUMS.txt
+          sha256sum WhiteMaxMac-arm64.dmg > SHA256SUMS.txt
           cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
-          - **Apple Silicon** — WhiteMaxMac-arm64.dmg
-          - **Intel** — WhiteMaxMac-x64.dmg
+          **Для Mac с чипом Apple M** — WhiteMaxMac-arm64.dmg
 
           Требуется macOS 13 Ventura или новее. Откройте DMG и перенесите WhiteMaxMac в «Программы».
 
-          Перед публикацией GitHub Actions проверяет запуск приложения из каждого DMG.
+          Перед публикацией GitHub Actions проверяет запуск приложения из DMG на Apple Silicon.
 
           WhiteMaxMac открывает официальный веб-клиент MAX в отдельном сеансе. Сетевой фильтр блокирует сторонние ресурсы и известные адреса аналитики. Фото и документы можно выбрать через скрепку в чате.
 
@@ -111,5 +101,5 @@ jobs:
               --title "WhiteMaxMac $RELEASE_TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
           fi
           gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-            WhiteMaxMac-arm64.dmg WhiteMaxMac-x64.dmg SHA256SUMS.txt
+            WhiteMaxMac-arm64.dmg SHA256SUMS.txt
           gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
