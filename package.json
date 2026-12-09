@@ -1,7 +1,7 @@
 {
   "name": "whitemaxmac",
   "productName": "WhiteMaxMac",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Клиент веб-версии MAX для macOS с локальным сетевым фильтром",
   "private": true,
   "main": "src/main.cjs",

@@ -24,7 +24,7 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            runner: macos-15
+            runner: macos-26
           - arch: x64
             runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
@@ -48,6 +48,8 @@ jobs:
       - run: npm test
       - run: npm run test:app
       - run: npm run package -- ${{ matrix.arch }}
+      - name: Launch the app from the installer
+        run: bash test/packaged-macos-launch.sh dist/WhiteMaxMac-${{ matrix.arch }}.dmg
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: WhiteMaxMac-${{ matrix.arch }}
@@ -91,6 +93,8 @@ jobs:
           - **Intel** — WhiteMaxMac-x64.dmg
 
           Требуется macOS 13 Ventura или новее. Откройте DMG и перенесите WhiteMaxMac в «Программы».
+
+          Перед публикацией GitHub Actions проверяет запуск приложения из каждого DMG.
 
           WhiteMaxMac открывает официальный веб-клиент MAX в отдельном сеансе. Сетевой фильтр блокирует сторонние ресурсы и известные адреса аналитики. Фото и документы можно выбрать через скрепку в чате.
 

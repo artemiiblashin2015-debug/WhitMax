@@ -23,7 +23,13 @@ const [bundleDirectory] = await packager({
   icon: path.join(root, 'assets', 'WhiteMaxMac.icns'),
   asar: true,
   overwrite: true,
-  osxSign: { identity: '-', identityValidation: false, continueOnError: false },
+  osxSign: {
+    identity: '-',
+    identityValidation: false,
+    continueOnError: false,
+    // Ad-hoc signatures have no Team ID for hardened library validation.
+    optionsForFile: () => ({ hardenedRuntime: false })
+  },
   ignore: [/^\/(test|scripts|dist)(\/|$)/, /^\/assets\/WhiteMaxMac\.icns$/, /^\/README\.md$/],
   extendInfo: { LSMinimumSystemVersion: '13.0' }
 });
